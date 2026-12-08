@@ -3,6 +3,10 @@
 {{- define "AccountInitWaitDatabase" -}}
 - name: init-wait-database-resolve
   image: {{ include "account.common.initWait.image" . }}
+{{- with (.Values.global).initResources }}
+  resources:
+{{ toYaml . | indent 4 }}
+{{- end }}
   imagePullPolicy: {{ .Values.global.imageInit.pullPolicy | default "IfNotPresent" }}
   command: ["sh"]
   args:
@@ -20,6 +24,10 @@
 
 - name: init-wait-database-port
   image: {{ include "account.common.initWait.image" . }}
+{{- with (.Values.global).initResources }}
+  resources:
+{{ toYaml . | indent 4 }}
+{{- end }}
   imagePullPolicy: {{ .Values.global.imageInit.pullPolicy | default "IfNotPresent" }}
   command: ["sh"]
   args:
@@ -34,6 +42,10 @@
 
 - name: init-wait-database-account
   image: {{ .Values.postgresqlClientImage.registry }}/{{ .Values.postgresqlClientImage.repository }}:{{ .Values.postgresqlClientImage.tag }}
+{{- with (.Values.global).initResources }}
+  resources:
+{{ toYaml . | indent 4 }}
+{{- end }}
   imagePullPolicy: {{ .Values.global.imagePullPolicy | default "IfNotPresent" }}
   {{- if eq .Values.global.db.serverTlsSslenabled true }}
   command: ["sh", "-c", "until PGPASSWORD=${POSTGRES_DBPWD} psql --set=sslmode={{ .Values.global.db.serverTlsSslmode }} -h ${POSTGRES_DBHOST} -U ${POSTGRES_DBUSER} -d ${DB_NAME} -c \"select 1\" > /dev/null 2>&1; do echo Waiting for ${DB_NAME} database; sleep 3; done;"]
@@ -47,6 +59,10 @@
 {{- define "AccountInitWaitRedis" -}}
 - name: init-wait-redis-resolve
   image: {{ include "account.common.initWait.image" . }}
+{{- with (.Values.global).initResources }}
+  resources:
+{{ toYaml . | indent 4 }}
+{{- end }}
   imagePullPolicy: {{ .Values.global.imageInit.pullPolicy | default "IfNotPresent" }}
   command: ["sh"]
   args:
@@ -64,6 +80,10 @@
 
 - name: init-wait-redis-port
   image: {{ include "account.common.initWait.image" . }}
+{{- with (.Values.global).initResources }}
+  resources:
+{{ toYaml . | indent 4 }}
+{{- end }}
   imagePullPolicy: {{ .Values.global.imageInit.pullPolicy | default "IfNotPresent" }}
   command: ["sh"]
   args:
@@ -84,6 +104,10 @@
 {{- $values := .Values }}
 - name: init-verify-image-signature
   image: {{ $values.global.imageInit.repository }}:{{ $values.global.imageInit.tag }}
+{{- with (.Values.global).initResources }}
+  resources:
+{{ toYaml . | indent 4 }}
+{{- end }}
   imagePullPolicy: {{ $values.global.imageInit.pullPolicy | default "IfNotPresent" }}
   securityContext:
     runAsNonRoot: false

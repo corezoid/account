@@ -109,6 +109,13 @@ spec:
           {{- include "account.container_envs_redis" . | trim | nindent 12 }}
           {{- include "account.container_envs_db" . | trim | nindent 12 }}
           {{- end }}
+          {{- with $workspace_data.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with $workspace_data.envFrom }}
+          envFrom:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           ports:
             - name: {{ include "account.workspace.portHttpName" . }}
               containerPort: {{ include "account.workspace.portNumber" . }}
@@ -163,6 +170,10 @@ spec:
             {{- end }}
             {{- end }}
             {{- end }}
+            {{- /* MARKETPLACE: extra mounts, e.g. the optional edition-limits ConfigMap (SS_LICENSE_LIMITS_FILE) */}}
+            {{- with $workspace_data.extraVolumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
       volumes:
         - name: {{ $app_name }}-config-volume
           configMap:
@@ -203,6 +214,9 @@ spec:
               path: apple
         {{- end }}
         {{- end }}
+        {{- end }}
+        {{- with $workspace_data.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
         {{- end }}
       {{- with $account_data.nodeSelector }}
       nodeSelector:

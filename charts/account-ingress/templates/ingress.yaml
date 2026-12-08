@@ -6,9 +6,18 @@ apiVersion: networking.k8s.io/v1beta1
 apiVersion: extensions/v1beta1
 {{- end }}
 kind: Ingress
+{{- /* MARKETPLACE: global.account.ingress.annotations (optional) are merged over
+       global.ingress.annotations, so the Account ingress can differ from the ingress of
+       the product it is bundled with (e.g. Corezoid backend HTTPS vs Account HTTP 80).
+       Unset = exactly the previous render. */}}
+{{- $ann := .Values.global.ingress.annotations }}
+{{- $accAnn := dig "ingress" "annotations" dict .Values.global.account }}
+{{- if $accAnn }}
+{{- $ann = merge (deepCopy $accAnn) (deepCopy (default dict $ann)) }}
+{{- end }}
 metadata:
   name: sa-{{ .Values.global.env | default "prod" }}-frontend
-  annotations: {{ toYaml .Values.global.ingress.annotations | nindent 4 }}
+  annotations: {{ toYaml $ann | nindent 4 }}
   labels:
     app: {{ .Values.global.product }}
     tier: {{ .Values.appName }}

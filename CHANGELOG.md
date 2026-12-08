@@ -2,6 +2,54 @@
 
 All notable changes to this project will be documented in this file.
 
+## Chart 0.2.49 [Account 3.33.2] - 2026-12-08
+### Application Versions
+- **account-frontend**: 3.33.0 (subchart 0.1.44)
+- **account-auth**: 3.33.2
+- **account-workspace**: 3.33.2
+
+#### Helm changes
+- **account-auth / account-workspace**: `extraEnv` / `envFrom` (`global.account.{auth,workspace}.{extraEnv,envFrom}`); any `${VAR}` in the config is resolved from the container env, so LDAP `bind_user_pass: ${LDAP_BIND_USER_PASS}` can come from a k8s Secret instead of a post-renderer
+- **account-auth / account-workspace**: `extraVolumes` / `extraVolumeMounts` (Marketplace edition limits)
+- `.helmignore` added — `.git/` was packaged into the chart and the helm release secret grew over 1 MiB
+- `global.initResources`: optional resources for all init containers (empty = not rendered)
+- **account-ingress 0.1.3**: optional `global.account.ingress.annotations`, merged over `global.ingress.annotations` (unset = previous render)
+- Image helpers honor `image.registry` / `image.tag` of the subcharts when `image.registry` is set (AWS Marketplace image references)
+- `values.yaml`: Active Directory example for `auth_providers.ldap`, corrected `idp_entity_id` docs (sync runs only when the LDAP IdP row is switched to `authorization`); `allowed_domains` / `skip_check_domain_on_login` documented
+
+#### New Features
+- OAuth clients: second `notify_url` per client — `POST /client/api/1/clients/subscribe?version=2` stores a second subscription, so pong-server and sim-api sharing one OAuth client both receive `sa_notify` events with independent delivery and retries; auth, tokens and scopes keep using the v1 row (CE-16153, CGA-2567)
+- Users: workspace `type` (`user` / `api_user`) and `status` for users and API keys in `GET /client/api/1/workspaces/{id}/users` and `/users/search/{query}`, optional `status` filter (`active`, `blocked`); `workspace/api_user/set` event carries `status` (CE-16097)
+- Sign-up: with `email_confirm` off a self sign-up files a request into `signup_requests` and answers `approval_required`; environment admins approve or reject it (Face API `/admin/signup_requests`, UI Environment > Sign-up Requests) (SEC-1960)
+- Domain restrictions: new `skip_check_domain_on_login` key (default `false`) — when `true`, `allowed_domains` / `forbidden_domains_re` stop only new users, existing logins keep password login, recovery and already bound providers (AE-17171, CGA-2566)
+
+#### Enhancements
+- Frontend: Node 24.22.2, react-router-dom 7.18.5; @babel/core, browserslist, svgo, sanitize-html, postcss, nanoid, js-yaml bumped, all `.snyk` ignores dropped (CGA-2552, CGA-2553, CGA-2554)
+- Frontend: API key and access token secrets shown once after creation (ShowSecret modal), no Copy/Token column in the lists (SEC-1961)
+
+#### Bug Fixes
+- Auth: superadmin login allowed through the expired-licence `/profile` lock (OAuth2 client `corezoid` heading to `/superadmin` only) (SEC-1959)
+- Auth: Google login reached by email treated as an existing user in domain checks (AE-17171)
+- Images (3.33.1): `erlang27>=27.3.4.20` pinned in auth/workspace — older builds on Alpine 3.24 aborted on Intel AMX nodes (m8i-flex, r8id) with `Failed to set alternate signal stack`
+- Images (3.33.2): `ERL_MAX_PORTS=65536` in auth/workspace — with `nofile` = 1073741816 each root-license `escript` run preallocated ~1.5 GiB and the container was OOMKilled
+
+#### Security
+- Auth: password reset links are random (40 chars), live 1h and are single use; with `email_confirm` off an email that already belongs to someone is no longer merged into that user (SEC-1960)
+- License: root license upload/diff/apply on the Face admin API disabled — the upload executed an attacker-controlled Erlang escript (SEC-1959)
+- Face API: API-user `access_token` and personal tokens returned only on create; workspace `ai_settings.api_key` masked; `/face/api/1/ai_providers` requires authentication (SEC-1961)
+- Redirects: only http(s) targets with a host accepted (`javascript://…` ran on the account origin), `undefined` host dropped; frontend checks the scheme and whitelist of every redirect; login pages no longer take `title` / `photo` / `logo` from the URL (SEC-1962)
+- OAuth clients: registration always requires a fresh signature; Client API response cache keyed per caller; public client list paged in SQL (SEC-1958)
+- API keys: update/delete of a key from another workspace refused
+- Deps: `crewjam/saml` v0.5.2, `klauspost/compress` v1.20.2, Go 1.26.11 (GO-2026-6909, GO-2026-6865, GO-2026-6859)
+
+#### Upgrade Notes
+- Migrations `000090_oauth2_clients_version` and `000091_signup_requests` run on startup
+- Installs with `email_confirm: false`: self sign-ups now wait for an environment admin's approval instead of creating a user
+- OAuth client registration requires a signed request with a fresh timestamp (Corezoid `account_sdk` >= 2.1.4, sim-api, pong-server already do); an empty secret disables registration
+- Root license upload via the Face admin API is disabled — change the licence via superadmin
+- API-user and personal tokens are shown only once, at creation
+- A values-level `ERL_MAX_PORTS` / `ERL_FLAGS="+Q …"` workaround is no longer needed (the pod env overrides the image value if kept)
+
 ## Chart 0.2.48 [Account 3.32.0] - 2026-10-26
 ### Application Versions
 - **account-frontend**: 3.32.1 (subchart 0.1.43)

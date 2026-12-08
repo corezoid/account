@@ -2,6 +2,8 @@
 # This is a YAML-formatted file.
 # Declare variables to be passed into your templates.
 global:
+  # Resources for init containers (empty = not rendered). Required by AWS Marketplace profiles.
+  initResources: {}
   # second level domain only! / core domain (example: control.local)
   domain: "control.local"
   product: "simulator"
@@ -284,6 +286,10 @@ global:
         - \.ru$
         - \.su$
         # - ^gmail\.com$
+      # allowed_domains: []
+      # true: allowed_domains / forbidden_domains_re stop only new users (sign-up, add_email, first
+      # provider login, invite of a new login); existing logins keep working (Account >= 3.33.0)
+      # skip_check_domain_on_login: false
       auth_url: http://account-auth-service:8080
       single_account_disabled: true
       # keycloak:
@@ -297,13 +303,33 @@ global:
       #   model: claude-sonnet-5
       # auth_providers:
       #   ldap:
-      #     # ... existing LDAP connection keys ...
-      #     user_nick_entry: cn            # LDAP attribute for display name (optional)
-      #     user_email_entry: mail         # LDAP attribute for email (optional)
-      #     # Enables workspace/role/group sync at login; empty keeps the sync off.
-      #     # Set only once the maps are in place: roles not granted by any map are removed.
+      #     # Example for Active Directory
+      #     enabled: true
+      #     tls_enabled: false
+      #     host: dc1.example.lan
+      #     port: 389
+      #     base: DC=example,DC=lan
+      #     filter: sAMAccountName         # attribute the login is matched against (OpenLDAP: uid)
+      #     first_bind_user: true
+      #     bind_user_name: CN=svc-account,OU=Service,DC=example,DC=lan
+      #     # Any ${VAR} in the config is replaced from the container env, so the password can come
+      #     # from a k8s Secret via global.account.auth.extraEnv / workspace.extraEnv (see below).
+      #     # The value is pasted into the rendered config as-is and unquoted, so a password containing
+      #     # "#", ": " or starting with !, &, *, ', " can break the config parsing.
+      #     bind_user_pass: ${LDAP_BIND_USER_PASS}
+      #     # Display name attribute. No default: empty means the login is used as the name.
+      #     user_nick_entry: displayName   # OpenLDAP: cn
+      #     # Email attribute. No default. A first login without a usable email is refused
+      #     # (users that already have an account keep logging in). Only one attribute is read:
+      #     # use userPrincipalName instead of mail if mail is empty in the directory and UPN is a real address.
+      #     user_email_entry: mail
+      #     # entity_id of the LDAP row in SSO settings (identity_providers). Empty: LDAP login still
+      #     # works, the provider is just not listed in SSO settings and no role sync runs.
+      #     # Non-empty: the row is created with status "authentication" - listed, NO sync.
+      #     # Role/group sync starts only when an admin switches that row to "authorization";
+      #     # it then removes roles no map grants, so switch it only once the maps are in place.
       #     idp_entity_id: ""
-      #     connect_timeout_seconds: 10    # optional
+      #     connect_timeout_seconds: 10    # optional (default 10)
       #     read_timeout_seconds: 10       # optional (default 10)
       #     fallback_hosts: []             # optional, tried in order (several domain controllers)
       #   saml:
@@ -447,6 +473,19 @@ global:
       verify_signature: false
       ## @param .Values.global.account.workspace.cosign_secret_name Name of the secret containing cosign public key
       cosign_secret_name: "cosign-keys"
+      ## @param .Values.global.account.workspace.extraEnv Extra env vars for the workspace container (e.g. LDAP bind password from a Secret)
+      extraEnv: []
+      # extraEnv:
+      #   - name: LDAP_BIND_USER_PASS
+      #     valueFrom:
+      #       secretKeyRef:
+      #         name: ldap-bind
+      #         key: password
+      ## @param .Values.global.account.workspace.envFrom Extra envFrom sources for the workspace container
+      envFrom: []
+      # envFrom:
+      #   - secretRef:
+      #       name: account-extra-env
       autoscaling:
         enabled: true
         minReplicas: 1
@@ -475,6 +514,19 @@ global:
       verify_signature: false
       ## @param .Values.global.account.auth.cosign_secret_name Name of the secret containing cosign public key
       cosign_secret_name: "cosign-keys"
+      ## @param .Values.global.account.auth.extraEnv Extra env vars for the auth container (e.g. LDAP bind password from a Secret)
+      extraEnv: []
+      # extraEnv:
+      #   - name: LDAP_BIND_USER_PASS
+      #     valueFrom:
+      #       secretKeyRef:
+      #         name: ldap-bind
+      #         key: password
+      ## @param .Values.global.account.auth.envFrom Extra envFrom sources for the auth container
+      envFrom: []
+      # envFrom:
+      #   - secretRef:
+      #       name: account-extra-env
       autoscaling:
         enabled: true
         minReplicas: 2

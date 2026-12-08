@@ -93,7 +93,8 @@ Set profiler port
 Image url
 */}}
 {{- define "account.workspace.imageUrl" -}}
-{{ .Values.global.imageRegistry }}/{{ .Values.global.repotype | default "public" }}/{{ .Values.image.repository }}:{{ .Values.global.account.workspace.tag | default .Chart.AppVersion }}
+{{- /* AWS Marketplace: image.registry + image.repository + image.tag win when image.registry is set */ -}}
+{{ if (.Values.image).registry }}{{ .Values.image.registry }}{{ else }}{{ .Values.global.imageRegistry }}/{{ .Values.global.repotype | default "public" }}{{ end }}/{{ .Values.image.repository }}:{{ (.Values.image).tag | default (.Values.global.account.workspace.tag | default .Chart.AppVersion) }}
 {{- end }}
 
 {{- define "account.workspace.annotations" -}}

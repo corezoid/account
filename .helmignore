@@ -1,0 +1,17 @@
+# Patterns to ignore when building packages.
+.DS_Store
+# VCS / CI
+.git/
+.gitignore
+.gitlab-ci.yml
+.github/
+# Client values files
+values-*.yaml
+# Common backup / editor files
+*.swp
+*.bak
+*.tmp
+*.orig
+*~
+.idea/
+.vscode/

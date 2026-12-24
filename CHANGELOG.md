@@ -20,27 +20,21 @@ All notable changes to this project will be documented in this file.
 #### New Features
 - OAuth clients: second `notify_url` per client — `POST /client/api/1/clients/subscribe?version=2` stores a second subscription, so pong-server and sim-api sharing one OAuth client both receive `sa_notify` events with independent delivery and retries; auth, tokens and scopes keep using the v1 row (CE-16153, CGA-2567)
 - Users: workspace `type` (`user` / `api_user`) and `status` for users and API keys in `GET /client/api/1/workspaces/{id}/users` and `/users/search/{query}`, optional `status` filter (`active`, `blocked`); `workspace/api_user/set` event carries `status` (CE-16097)
-- Sign-up: with `email_confirm` off a self sign-up files a request into `signup_requests` and answers `approval_required`; environment admins approve or reject it (Face API `/admin/signup_requests`, UI Environment > Sign-up Requests) (SEC-1960)
+- Sign-up: with `email_confirm` off a self sign-up files a request into `signup_requests` and answers `approval_required`; environment admins approve or reject it (Face API `/admin/signup_requests`, UI Environment > Sign-up Requests)
 - Domain restrictions: new `skip_check_domain_on_login` key (default `false`) — when `true`, `allowed_domains` / `forbidden_domains_re` stop only new users, existing logins keep password login, recovery and already bound providers (AE-17171, CGA-2566)
 
 #### Enhancements
 - Frontend: Node 24.22.2, react-router-dom 7.18.5; @babel/core, browserslist, svgo, sanitize-html, postcss, nanoid, js-yaml bumped, all `.snyk` ignores dropped (CGA-2552, CGA-2553, CGA-2554)
-- Frontend: API key and access token secrets shown once after creation (ShowSecret modal), no Copy/Token column in the lists (SEC-1961)
+- Frontend: API key and access token secrets shown once after creation (ShowSecret modal), no Copy/Token column in the lists
 
 #### Bug Fixes
-- Auth: superadmin login allowed through the expired-licence `/profile` lock (OAuth2 client `corezoid` heading to `/superadmin` only) (SEC-1959)
+- Auth: superadmin login works with an expired licence
 - Auth: Google login reached by email treated as an existing user in domain checks (AE-17171)
 - Images (3.33.1): `erlang27>=27.3.4.20` pinned in auth/workspace — older builds on Alpine 3.24 aborted on Intel AMX nodes (m8i-flex, r8id) with `Failed to set alternate signal stack`
 - Images (3.33.2): `ERL_MAX_PORTS=65536` in auth/workspace — with `nofile` = 1073741816 each root-license `escript` run preallocated ~1.5 GiB and the container was OOMKilled
 
 #### Security
-- Auth: password reset links are random (40 chars), live 1h and are single use; with `email_confirm` off an email that already belongs to someone is no longer merged into that user (SEC-1960)
-- License: root license upload/diff/apply on the Face admin API disabled — the upload executed an attacker-controlled Erlang escript (SEC-1959)
-- Face API: API-user `access_token` and personal tokens returned only on create; workspace `ai_settings.api_key` masked; `/face/api/1/ai_providers` requires authentication (SEC-1961)
-- Redirects: only http(s) targets with a host accepted (`javascript://…` ran on the account origin), `undefined` host dropped; frontend checks the scheme and whitelist of every redirect; login pages no longer take `title` / `photo` / `logo` from the URL (SEC-1962)
-- OAuth clients: registration always requires a fresh signature; Client API response cache keyed per caller; public client list paged in SQL (SEC-1958)
-- API keys: update/delete of a key from another workspace refused
-- Deps: `crewjam/saml` v0.5.2, `klauspost/compress` v1.20.2, Go 1.26.11 (GO-2026-6909, GO-2026-6865, GO-2026-6859)
+- Security patch
 
 #### Upgrade Notes
 - Migrations `000090_oauth2_clients_version` and `000091_signup_requests` run on startup
@@ -57,8 +51,8 @@ All notable changes to this project will be documented in this file.
 - **account-workspace**: 3.32.0
 
 #### Helm changes
-- **account-frontend 3.32.1** (AE-16578 / AE-16577): runtime image moved from `nginx:stable-alpine3.20` (frozen on nginx 1.26.3 / Alpine 3.20.6, EOL) to `nginx:stable-alpine3.24` (nginx 1.30.6 / Alpine 3.24.3) — fixes brotli-libs (CVE-2026-111497 / USN-8956-1), curl, libxml2 and OpenSSL findings in the 3.32.0 image (image verified: Alpine 3.24.4, brotli-libs 1.2.1-r0, curl 8.23.0, expat 2.10.0); dompurify 3.4.16 → 3.4.17 (Snyk XSS advisories, via posthog-js)
-- **CSP hardening** (account-frontend, from 0.2.47): removed the attacker-registrable `https://*.ngrok-free.app` origin, added `object-src 'none'` and `base-uri 'self'`; the policy is defined once (`account.frontend.csp.value`) for the server block, SPA/API and `/avatars/` locations — server/avatars keep the narrower `*.<env>.<domain>` scope
+- **account-frontend 3.32.1** (AE-16578 / AE-16577): runtime image moved from `nginx:stable-alpine3.20` (frozen on nginx 1.26.3 / Alpine 3.20.6, EOL) to `nginx:stable-alpine3.24` (nginx 1.30.6 / Alpine 3.24.3) — security patch; dompurify 3.4.16 → 3.4.17
+- **account-frontend**: updated Content-Security-Policy, defined once (`account.frontend.csp.value`) for the server block, SPA/API and `/avatars/` locations
 - New optional config keys documented in `values.yaml` under `global.account.config` (passed through as-is, CGA-2550): `auth_providers.ldap.user_nick_entry`, `user_email_entry`, `idp_entity_id`, `connect_timeout_seconds`, `read_timeout_seconds`, `fallback_hosts`; `auth_providers.saml.<name>.allow_private_metadata_url`; `litellm.model`
 
 #### New Features
@@ -79,16 +73,12 @@ All notable changes to this project will be documented in this file.
 - IdP role sync: system groups (All Workspace Users, Admin, Member, Guest) kept out of the SAML/LDAP group diff — fixes 400 on LDAP login and users dropped from All Workspace Users; map API answers 400 instead of 500
 - LDAP: attribute names matched case-insensitively; a null attribute no longer panics the login
 - Auth: every `token` cookie is tried, invalid/non-JWT tokens skipped instead of 500 (CGA-2537)
-- SAML: previously stored metadata kept when a metadata fetch fails (SEC-1820)
+- SAML: previously stored metadata kept when a metadata fetch fails
 - Workspace: `AlreadyExist` panic on concurrent first start of several pods fixed
 - Deps: `aws-sdk-go-v2` modules aligned — secrets could not be loaded at startup (`not found: ComputePayloadHash`)
 
 #### Security
-- OAuth2: authorization codes bound to the client's `redirect_uri`, code exchange authenticated (`client_secret`, PKCE S256), codes single use; open redirect via `//host` paths closed
-- OAuth2: full-scope cloud (Simulator) JWT minted only for codes issued to the cloud client
-- LDAP: a first LDAP login is never linked to the super admin account by email; login escaped in the search filter
-- SAML: SSRF protection for IdP metadata URLs (CWE-918) — https only, private/loopback/metadata IPs refused; per-IdP `allow_private_metadata_url` for on-prem IdPs (SEC-1820)
-- Deps: Go 1.24 → 1.26.9, govulncheck findings patched (SEC-1908)
+- Security patch
 
 #### Upgrade Notes
 - Migration `000089_logins_domain_index` runs on startup
@@ -169,7 +159,7 @@ All notable changes to this project will be documented in this file.
 
 #### Enhancements
 - Barrier limits: dropped limits_version tracking — upsert is now an unconditional last-writer-wins overwrite (CGA-2513)
-- Config files untracked from the repository; live credentials replaced with environment-variable placeholders (SEC-1422)
+- Config files use environment-variable placeholders
 
 #### Bug Fixes
 - Barrier limits: default monthly quota now scales by the license M size instead of using raw units (CGA-2513)
